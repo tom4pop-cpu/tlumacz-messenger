@@ -28,21 +28,35 @@ html, body {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  overflow: hidden;
 }
 
 body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
 }
 
 .app {
   max-width: 680px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 100vh;
+  gap: 10px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app.scrollable {
+  overflow-y: auto;
+}
+
+#contacts-container {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 header.bar {
@@ -202,8 +216,9 @@ button, select, input, textarea {
 .chat-header .info .lang { font-size: 12px; color: var(--text-dim); }
 
 .chat-messages {
-  flex: 1;
+  flex: 1 1 auto;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -291,6 +306,11 @@ button, select, input, textarea {
   padding: 8px 0;
   align-items: flex-end;
   border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.chat-header {
+  flex-shrink: 0;
 }
 
 .chat-composer textarea {
