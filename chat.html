@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Rozmowa — Tłumacz Chat</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+  <div class="app">
+    <div class="chat-header">
+      <button class="back" onclick="location.href='./dashboard.html'">‹</button>
+      <div class="info">
+        <div class="name" id="contact-name">...</div>
+        <div class="lang" id="contact-lang">...</div>
+      </div>
+      <button class="icon-btn" id="menu-btn">⋯</button>
+    </div>
+
+    <div class="chat-messages" id="messages"></div>
+
+    <div class="chat-composer">
+      <textarea id="composer" placeholder="Wiadomość..." rows="1"></textarea>
+      <button class="mic-btn" id="mic-btn" aria-label="Nagraj głosówkę">🎙️</button>
+      <button class="send-btn" id="send-btn" aria-label="Wyślij">➤</button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <div id="menu-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="menu-name">...</h2>
+      <button class="btn secondary" id="copy-link-btn">📋 Skopiuj link zapraszający</button>
+      <button class="btn danger" id="block-btn">Zablokuj kontakt</button>
+      <button class="btn danger" id="delete-btn">Usuń kontakt i rozmowę</button>
+      <button class="btn ghost" id="close-menu">Zamknij</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/chat-owner.js"></script>
+</body>
+</html>

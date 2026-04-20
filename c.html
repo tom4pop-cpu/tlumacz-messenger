@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Rozmowa</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+  <div class="app">
+    <div class="chat-header">
+      <div class="info">
+        <div class="name" id="contact-name">...</div>
+        <div class="lang" id="contact-lang">...</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="messages"></div>
+
+    <div class="chat-composer">
+      <textarea id="composer" placeholder="Wiadomość..." rows="1"></textarea>
+      <button class="mic-btn" id="mic-btn" aria-label="Nagraj">🎙️</button>
+      <button class="send-btn" id="send-btn" aria-label="Wyślij">➤</button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script type="module" src="js/chat-contact.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Dołącz do rozmowy</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <div>
+        <h1>Tłumacz Chat</h1>
+        <div class="subtitle" id="welcome">Sprawdzam zaproszenie...</div>
+      </div>
+    </header>
+
+    <div class="card hidden" id="join-card">
+      <h2 id="greeting">Witaj!</h2>
+      <p class="hint" id="intro"></p>
+      <div class="field">
+        <label for="my-name">Twoje imię</label>
+        <input type="text" id="my-name" placeholder="Twoje imię">
+      </div>
+      <button class="btn" id="join-btn">Wejdź do rozmowy</button>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="card hidden" id="error-card">
+      <h2 id="error-title">Problem z linkiem</h2>
+      <p class="hint" id="error-text"></p>
+    </div>
+  </div>
+
+  <script type="module" src="js/invite.js"></script>
+</body>
+</html>

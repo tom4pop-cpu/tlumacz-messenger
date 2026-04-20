@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Kontakty — Tłumacz Chat</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <div>
+        <h1 id="hello">Kontakty</h1>
+        <div class="subtitle" id="my-info"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" id="settings-btn" title="Ustawienia">⚙️</button>
+        <button class="icon-btn" id="logout-btn" title="Wyloguj">⎋</button>
+      </div>
+    </header>
+
+    <button class="btn" id="new-contact-btn">+ Nowy rozmówca</button>
+
+    <div id="contacts-container">
+      <div class="empty-state">
+        <h2>Ładowanie...</h2>
+      </div>
+    </div>
+  </div>
+
+  <div id="new-contact-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Nowy rozmówca</h2>
+      <div class="field">
+        <label for="contact-name">Imię rozmówcy</label>
+        <input type="text" id="contact-name" placeholder="np. Carlos">
+      </div>
+      <div class="field">
+        <label for="contact-lang">W jakim języku pisze/czyta?</label>
+        <select id="contact-lang">
+          <option value="es">🇪🇸 Hiszpański</option>
+          <option value="en">🇬🇧 Angielski</option>
+          <option value="pl">🇵🇱 Polski</option>
+        </select>
+      </div>
+      <div class="status" id="new-contact-status"></div>
+      <div class="modal-actions">
+        <button class="btn secondary" id="cancel-new-contact">Anuluj</button>
+        <button class="btn" id="create-contact">Utwórz i pokaż link</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="invite-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Link zapraszający ✨</h2>
+      <p class="hint">Wyślij ten link swojemu rozmówcy (np. przez WhatsApp, SMS, email). Po otwarciu będzie mógł z Tobą czatować — nie musi nic instalować ani rejestrować.</p>
+      <div class="invite-link-box" id="invite-link"></div>
+      <div class="modal-actions">
+        <button class="btn secondary" id="copy-link">📋 Skopiuj link</button>
+        <button class="btn" id="close-invite">Gotowe</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Ustawienia</h2>
+      <div class="field">
+        <label for="set-name">Twoje imię</label>
+        <input type="text" id="set-name">
+      </div>
+      <div class="field">
+        <label for="set-lang">Twój język</label>
+        <select id="set-lang">
+          <option value="pl">🇵🇱 Polski</option>
+          <option value="en">🇬🇧 Angielski</option>
+          <option value="es">🇪🇸 Hiszpański</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" id="close-settings">Anuluj</button>
+        <button class="btn" id="save-settings">Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
