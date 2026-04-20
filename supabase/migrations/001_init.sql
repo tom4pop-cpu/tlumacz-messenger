@@ -1,4 +1,4 @@
--- Tłumacz Messenger — initial schema
+-- Tłumacz Messenger — schema (idempotentny, można uruchomić wielokrotnie)
 
 -- ============================================================
 -- TABLES
@@ -36,10 +36,6 @@ create table if not exists public.messages (
 create index if not exists messages_contact_created_idx on public.messages(contact_id, created_at desc);
 create index if not exists messages_audio_expires_idx on public.messages(audio_expires_at) where audio_expires_at is not null;
 
--- ============================================================
--- OWNER LANGUAGE PREFERENCE (one row per user)
--- ============================================================
-
 create table if not exists public.owner_settings (
   owner_id uuid primary key references auth.users(id) on delete cascade,
   language text not null default 'pl' check (language in ('pl','en','es')),
@@ -56,12 +52,10 @@ alter table public.contacts enable row level security;
 alter table public.messages enable row level security;
 alter table public.owner_settings enable row level security;
 
--- Contacts: owner sees/modifies only their own contacts
 drop policy if exists contacts_owner_all on public.contacts;
 create policy contacts_owner_all on public.contacts
   for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
--- Messages: owner sees/modifies messages of their contacts
 drop policy if exists messages_owner_all on public.messages;
 create policy messages_owner_all on public.messages
   for all using (
@@ -70,19 +64,23 @@ create policy messages_owner_all on public.messages
     contact_id in (select id from public.contacts where owner_id = auth.uid())
   );
 
--- Owner settings: owner sees/modifies own row
 drop policy if exists owner_settings_self on public.owner_settings;
 create policy owner_settings_self on public.owner_settings
   for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
--- Contacts (friends) DO NOT have Supabase auth — they access via Edge Functions only.
--- Edge Functions use service role internally, bypassing RLS.
-
 -- ============================================================
--- REALTIME (enable on messages so owner client subscribes)
+-- REALTIME (add only if not already in publication)
 -- ============================================================
 
-alter publication supabase_realtime add table public.messages;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
+  ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
 
 -- ============================================================
 -- STORAGE BUCKET
@@ -92,14 +90,11 @@ insert into storage.buckets (id, name, public)
 values ('voice-messages', 'voice-messages', false)
 on conflict (id) do nothing;
 
--- Owner can read voice messages of their conversations
 drop policy if exists voice_read_owner on storage.objects;
 create policy voice_read_owner on storage.objects for select using (
   bucket_id = 'voice-messages'
   and split_part(name, '/', 1) in (select id::text from public.contacts where owner_id = auth.uid())
 );
-
--- Edge Functions (service role) handle all writes/deletes.
 
 -- ============================================================
 -- AUTO-DELETE EXPIRED AUDIO (cron runs every hour)
@@ -129,9 +124,13 @@ begin
 end;
 $$;
 
--- Schedule hourly cleanup
-select cron.unschedule('cleanup-expired-audio') where exists (select 1 from cron.job where jobname = 'cleanup-expired-audio');
-select cron.schedule('cleanup-expired-audio', '0 * * * *', 'select public.cleanup_expired_audio();');
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'cleanup-expired-audio') then
+    perform cron.unschedule('cleanup-expired-audio');
+  end if;
+  perform cron.schedule('cleanup-expired-audio', '0 * * * *', 'select public.cleanup_expired_audio();');
+end $$;
 
 -- ============================================================
 -- HELPER: auto-create owner_settings on first sign-up
