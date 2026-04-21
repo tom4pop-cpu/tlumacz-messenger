@@ -253,6 +253,25 @@ button, select, input, textarea {
   border-bottom-left-radius: 4px;
 }
 
+.msg.pending {
+  opacity: 0.65;
+}
+
+.msg.failed {
+  opacity: 0.8;
+  border: 1px solid var(--danger);
+}
+
+.sending-indicator {
+  display: inline-block;
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .msg .meta {
   display: flex;
   gap: 8px;
