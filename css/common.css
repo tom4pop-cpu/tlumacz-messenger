@@ -544,6 +544,28 @@ button, select, input, textarea {
   display: block;
 }
 
+/* Translate image button */
+.msg .translate-img-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: background 0.15s;
+}
+
+.msg .translate-img-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.msg .translate-img-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* OCR translated text under image */
 .msg .ocr-text {
   font-size: 14px;

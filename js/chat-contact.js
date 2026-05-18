@@ -72,6 +72,9 @@ const ui = new ChatUI({
     form.append("contact_id", contactId);
     await call("upload-image", form, true);
   },
+  onTranslateImage: async (msg) => {
+    return await call("translate-image", { message_id: msg.id });
+  },
   onSendVoice: async (blob, mimeType) => {
     const ext = mimeType.includes("mp4") ? "m4a" : "webm";
     const form = new FormData();
