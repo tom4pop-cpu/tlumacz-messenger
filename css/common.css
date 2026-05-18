@@ -544,6 +544,15 @@ button, select, input, textarea {
   display: block;
 }
 
+/* OCR translated text under image */
+.msg .ocr-text {
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 6px 0 2px;
+  white-space: pre-wrap;
+  opacity: 0.95;
+}
+
 /* Lightbox overlay */
 .lightbox {
   position: fixed;

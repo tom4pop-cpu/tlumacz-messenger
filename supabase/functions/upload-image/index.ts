@@ -1,7 +1,10 @@
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import { resolveCaller, adminClient } from "../_shared/auth.ts";
 
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+const LANG_FULL: Record<string, string> = { pl: "Polish", en: "English", es: "Spanish" };
 
 Deno.serve(async (req) => {
   const cors = handleCors(req);
@@ -99,6 +102,88 @@ Deno.serve(async (req) => {
       });
     }
 
+    // --- GPT-4o Vision: OCR + translate text from image ---
+    let extractedText = "";
+    let translations: Record<string, string> = {};
+
+    const isImage = file.type?.startsWith("image/");
+    if (isImage && OPENAI_API_KEY) {
+      try {
+        // Get owner and contact languages for translation targets
+        const { data: settings } = await admin
+          .from("owner_settings")
+          .select("language")
+          .eq("owner_id", contact.owner_id)
+          .maybeSingle();
+        const ownerLang = settings?.language || "pl";
+        const contactLang = contact.language;
+        const allLangs = Array.from(new Set([ownerLang, contactLang, "pl", "en", "es"]));
+        const targetLangsStr = allLangs.map((l) => LANG_FULL[l] || l).join(", ");
+
+        const base64 = btoa(
+          new Uint8Array(arrayBuf).reduce((data, byte) => data + String.fromCharCode(byte), ""),
+        );
+        const dataUrl = `data:${file.type};base64,${base64}`;
+
+        const visionResp = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${OPENAI_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "gpt-4o",
+            response_format: { type: "json_object" },
+            messages: [
+              {
+                role: "system",
+                content: `You analyze images for text content. If the image contains readable text (signs, documents, menus, labels, messages, etc.), extract it and translate to all these languages: ${targetLangsStr}.
+
+Return a JSON object with exactly these keys:
+- "detected": boolean — true if you found readable text, false if the image has no text or only decorative/minimal text
+- "original_text": string — the extracted text as-is (original language)
+- "original_lang": string — detected language code (pl, en, or es)
+- "translations": object — keys are language codes (${allLangs.join(", ")}), values are translations
+
+If no meaningful text is found, return: {"detected": false, "original_text": "", "original_lang": "", "translations": {}}
+
+Rules:
+- Extract ALL visible text, preserving structure (line breaks)
+- Translate naturally, preserving meaning and tone
+- Keep proper nouns, numbers, dates, URLs unchanged
+- Return ONLY valid JSON`,
+              },
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: "Analyze this image for text and translate if found." },
+                  { type: "image_url", image_url: { url: dataUrl, detail: "high" } },
+                ],
+              },
+            ],
+            max_tokens: 2000,
+            temperature: 0.2,
+          }),
+        });
+
+        if (visionResp.ok) {
+          const visionData = await visionResp.json();
+          const raw = visionData.choices?.[0]?.message?.content || "{}";
+          const parsed = JSON.parse(raw);
+          if (parsed.detected && parsed.original_text) {
+            extractedText = parsed.original_text;
+            translations = parsed.translations || {};
+            // Ensure original is in translations too
+            if (parsed.original_lang && !translations[parsed.original_lang]) {
+              translations[parsed.original_lang] = extractedText;
+            }
+          }
+        }
+      } catch {
+        // Vision failed silently — image still sent, just without OCR
+      }
+    }
+
     // Insert message record
     const { data: inserted, error: insertErr } = await admin
       .from("messages")
@@ -107,8 +192,8 @@ Deno.serve(async (req) => {
         sender,
         message_type: "image",
         original_lang: senderLang,
-        original_text: file.name || "[obraz]",
-        translations: {},
+        original_text: extractedText || file.name || "[obraz]",
+        translations,
         file_path: filePath,
         read_by_owner: sender === "owner",
         read_by_contact: sender === "contact",

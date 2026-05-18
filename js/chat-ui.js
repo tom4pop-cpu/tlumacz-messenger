@@ -143,14 +143,32 @@ export class ChatUI {
       const imgPending = m._pending
         ? `<div class="voice-row"><span style="font-size:12px;opacity:0.7">Wysylanie zdjecia...</span></div>`
         : "";
+
+      // OCR translation text (if Vision detected text in image)
+      const hasTranslation = !m._pending && m.translations && Object.keys(m.translations).length > 0;
+      const translatedText = hasTranslation ? (m.translations[this.myLang] || m.original_text) : "";
+      const ocrRow = hasTranslation
+        ? `<div class="ocr-text">${escapeHtml(translatedText)}</div>`
+        : "";
+      const showOriginal = hasTranslation && m.original_text && m.original_text !== "[obraz]" && m.original_text !== translatedText;
+      const origToggle = showOriginal
+        ? `<button class="orig-toggle" data-id="${m.id}">pokaz oryginal</button>`
+        : "";
+      const origText = showOriginal
+        ? `<div class="original-text hidden" data-for="${m.id}">${escapeHtml(m.original_text)}</div>`
+        : "";
+
       return `
         <div class="msg ${isMine ? "mine" : "theirs"}${pendingClass}${failedClass}" data-id="${m.id}">
           <img class="chat-img" data-id="${m.id}" data-file-path="${escapeHtml(m.file_path || "")}" src="${imgSrc}" loading="lazy" alt="Zdjecie" />
+          ${ocrRow}
           ${imgPending}
           <div class="meta">
             <span>${timeFormat(m.created_at)}</span>
             ${isMine ? stateIcon : ""}
+            ${origToggle}
           </div>
+          ${origText}
         </div>`;
     }
 
@@ -183,7 +201,7 @@ export class ChatUI {
   }
 
   attachMessageHandlers(m) {
-    // Image: lazy-load signed URL + lightbox click
+    // Image: lazy-load signed URL + lightbox click + orig toggle
     if (m.message_type === "image") {
       const imgEl = document.querySelector(`.chat-img[data-id="${m.id}"]`);
       if (imgEl && !m._pending && m.file_path) {
@@ -198,6 +216,13 @@ export class ChatUI {
       if (imgEl && m._previewUrl) {
         imgEl.onclick = () => this._openLightbox(m._previewUrl);
       }
+      // Original text toggle for OCR
+      const origBtn = document.querySelector(`.orig-toggle[data-id="${m.id}"]`);
+      if (origBtn) origBtn.onclick = () => {
+        const origEl = document.querySelector(`.original-text[data-for="${m.id}"]`);
+        if (origEl) origEl.classList.toggle("hidden");
+        origBtn.textContent = origEl.classList.contains("hidden") ? "pokaz oryginal" : "ukryj oryginal";
+      };
       return;
     }
 
