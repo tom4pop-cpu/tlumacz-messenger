@@ -66,6 +66,12 @@ const ui = new ChatUI({
   onSendText: async (text) => {
     await call("translate", { contact_id: contactId, text, source_lang: myLang });
   },
+  onSendImage: async (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("contact_id", contactId);
+    await call("upload-image", form, true);
+  },
   onSendVoice: async (blob, mimeType) => {
     const ext = mimeType.includes("mp4") ? "m4a" : "webm";
     const form = new FormData();
@@ -92,6 +98,11 @@ const ui = new ChatUI({
   onRequestAudioUrl: async (msg) => {
     if (!msg.audio_path) return null;
     const res = await call("messages", { action: "signed_audio_url", audio_path: msg.audio_path });
+    return res.url || null;
+  },
+  onRequestFileUrl: async (msg) => {
+    if (!msg.file_path) return null;
+    const res = await call("messages", { action: "signed_file_url", file_path: msg.file_path });
     return res.url || null;
   },
 });

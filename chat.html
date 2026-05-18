@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0a0a0a">
   <title>Rozmowa — Tłumacz Chat</title>
-  <link rel="stylesheet" href="css/common.css?v=3">
+  <link rel="stylesheet" href="css/common.css?v=4">
 </head>
 <body>
   <div class="app">
@@ -23,6 +23,8 @@
     <div class="chat-messages" id="messages"></div>
 
     <div class="chat-composer">
+      <button class="attach-btn" id="attach-btn" aria-label="Dodaj zdjecie">📎</button>
+      <input type="file" id="file-input" accept="image/*" capture="environment" class="hidden" />
       <textarea id="composer" placeholder="Wiadomość..." rows="1"></textarea>
       <button class="mic-btn" id="mic-btn" aria-label="Nagraj głosówkę">🎙️</button>
       <button class="send-btn" id="send-btn" aria-label="Wyślij">➤</button>
@@ -41,6 +43,11 @@
     </div>
   </div>
 
-  <script type="module" src="js/chat-owner.js?v=3"></script>
+  <div id="lightbox" class="lightbox hidden">
+    <button class="lightbox-close" id="lightbox-close">&times;</button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script type="module" src="js/chat-owner.js?v=4"></script>
 </body>
 </html>

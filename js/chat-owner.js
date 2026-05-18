@@ -45,6 +45,12 @@ const ui = new ChatUI({
     });
     return result;
   },
+  onSendImage: async (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("contact_id", contact.id);
+    await callFunctionMultipart("upload-image", form);
+  },
   onSendVoice: async (blob, mimeType) => {
     const ext = mimeType.includes("mp4") ? "m4a" : "webm";
     const form = new FormData();
@@ -80,6 +86,11 @@ const ui = new ChatUI({
   onRequestAudioUrl: async (msg) => {
     if (!msg.audio_path) return null;
     const { data } = await supabase.storage.from("voice-messages").createSignedUrl(msg.audio_path, 3600);
+    return data?.signedUrl || null;
+  },
+  onRequestFileUrl: async (msg) => {
+    if (!msg.file_path) return null;
+    const { data } = await supabase.storage.from("chat-files").createSignedUrl(msg.file_path, 3600);
     return data?.signedUrl || null;
   },
 });

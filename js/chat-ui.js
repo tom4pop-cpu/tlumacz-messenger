@@ -1,4 +1,5 @@
 import { LANGS } from "./config.js";
+import { compressImage } from "./image-compress.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,19 +13,23 @@ function timeFormat(ts) {
 }
 
 export class ChatUI {
-  constructor({ myLang, myRole, onSendText, onSendVoice, onPlayTTS, onRequestAudioUrl }) {
+  constructor({ myLang, myRole, onSendText, onSendVoice, onSendImage, onPlayTTS, onRequestAudioUrl, onRequestFileUrl }) {
     this.myLang = myLang;
     this.myRole = myRole; // "owner" | "contact"
     this.onSendText = onSendText;
     this.onSendVoice = onSendVoice;
+    this.onSendImage = onSendImage;
     this.onPlayTTS = onPlayTTS;
     this.onRequestAudioUrl = onRequestAudioUrl;
+    this.onRequestFileUrl = onRequestFileUrl;
     this.messages = [];
     this.pendingMessages = new Map(); // tempId -> optimistic msg
+    this.fileUrlCache = new Map(); // file_path -> { url, ts }
     this.recorder = null;
     this.chunks = [];
     this.recording = false;
     this._attachComposer();
+    this._attachLightbox();
   }
 
   setStatus(msg, type = "") {
@@ -61,7 +66,7 @@ export class ChatUI {
     this.scrollToBottom();
   }
 
-  addOptimisticMessage(text, messageType = "text") {
+  addOptimisticMessage(text, messageType = "text", previewUrl = null) {
     const tempId = `temp-${crypto.randomUUID()}`;
     const msg = {
       id: tempId,
@@ -69,10 +74,12 @@ export class ChatUI {
       message_type: messageType,
       original_lang: this.myLang,
       original_text: text,
-      translations: { [this.myLang]: text },
+      translations: messageType === "image" ? {} : { [this.myLang]: text },
       audio_path: null,
+      file_path: null,
       created_at: new Date().toISOString(),
       _pending: true,
+      _previewUrl: previewUrl,
     };
     this.pendingMessages.set(tempId, msg);
     this._appendMessage(msg);
@@ -122,6 +129,32 @@ export class ChatUI {
 
   renderMessage(m) {
     const isMine = m.sender === this.myRole;
+    const pendingClass = m._pending ? " pending" : "";
+    const failedClass = m._failed ? " failed" : "";
+    const stateIcon = m._failed
+      ? `<span title="${escapeHtml(m._error || "Błąd")}" style="color:#ff453a">✕ błąd</span>`
+      : m._pending
+      ? `<span title="Wysyłam..." class="sending-indicator">⏱</span>`
+      : `<span title="Wysłane">✓</span>`;
+
+    // === IMAGE MESSAGE ===
+    if (m.message_type === "image") {
+      const imgSrc = m._previewUrl || "";
+      const imgPending = m._pending
+        ? `<div class="voice-row"><span style="font-size:12px;opacity:0.7">Wysylanie zdjecia...</span></div>`
+        : "";
+      return `
+        <div class="msg ${isMine ? "mine" : "theirs"}${pendingClass}${failedClass}" data-id="${m.id}">
+          <img class="chat-img" data-id="${m.id}" data-file-path="${escapeHtml(m.file_path || "")}" src="${imgSrc}" loading="lazy" alt="Zdjecie" />
+          ${imgPending}
+          <div class="meta">
+            <span>${timeFormat(m.created_at)}</span>
+            ${isMine ? stateIcon : ""}
+          </div>
+        </div>`;
+    }
+
+    // === TEXT / VOICE MESSAGE ===
     const mainText = m.translations?.[this.myLang] || m.original_text;
     const showOriginal = m.original_lang !== this.myLang && !m._pending;
     const voiceRow = m.message_type === "voice" && !m._pending
@@ -131,15 +164,8 @@ export class ChatUI {
          </div>`
       : "";
     const voicePending = m.message_type === "voice" && m._pending
-      ? `<div class="voice-row"><span style="font-size:12px;opacity:0.7">🎙️ transkrypcja i tłumaczenie...</span></div>`
+      ? `<div class="voice-row"><span style="font-size:12px;opacity:0.7">transkrypcja i tlumaczenie...</span></div>`
       : "";
-    const pendingClass = m._pending ? " pending" : "";
-    const failedClass = m._failed ? " failed" : "";
-    const stateIcon = m._failed
-      ? `<span title="${escapeHtml(m._error || "Błąd")}" style="color:#ff453a">✕ błąd</span>`
-      : m._pending
-      ? `<span title="Wysyłam..." class="sending-indicator">⏱</span>`
-      : `<span title="Wysłane">✓</span>`;
 
     return `
       <div class="msg ${isMine ? "mine" : "theirs"}${pendingClass}${failedClass}" data-id="${m.id}">
@@ -157,6 +183,24 @@ export class ChatUI {
   }
 
   attachMessageHandlers(m) {
+    // Image: lazy-load signed URL + lightbox click
+    if (m.message_type === "image") {
+      const imgEl = document.querySelector(`.chat-img[data-id="${m.id}"]`);
+      if (imgEl && !m._pending && m.file_path) {
+        this._resolveFileUrl(m.file_path).then((url) => {
+          if (url) imgEl.src = url;
+        });
+        imgEl.onclick = () => {
+          const src = imgEl.src;
+          if (src) this._openLightbox(src);
+        };
+      }
+      if (imgEl && m._previewUrl) {
+        imgEl.onclick = () => this._openLightbox(m._previewUrl);
+      }
+      return;
+    }
+
     const ttsBtn = document.querySelector(`.play-tts[data-id="${m.id}"]`);
     if (ttsBtn) ttsBtn.onclick = () => {
       const text = m.translations?.[this.myLang] || m.original_text;
@@ -176,6 +220,38 @@ export class ChatUI {
         audio.play().catch(() => {});
       }
     };
+  }
+
+  async _resolveFileUrl(filePath) {
+    const cached = this.fileUrlCache.get(filePath);
+    if (cached && Date.now() - cached.ts < 50 * 60 * 1000) return cached.url;
+    try {
+      const url = await this.onRequestFileUrl?.({ file_path: filePath });
+      if (url) this.fileUrlCache.set(filePath, { url, ts: Date.now() });
+      return url;
+    } catch {
+      return null;
+    }
+  }
+
+  _openLightbox(src) {
+    const lb = $("lightbox");
+    const img = $("lightbox-img");
+    if (!lb || !img) return;
+    img.src = src;
+    lb.classList.remove("hidden");
+  }
+
+  _closeLightbox() {
+    const lb = $("lightbox");
+    if (lb) lb.classList.add("hidden");
+  }
+
+  _attachLightbox() {
+    const lb = $("lightbox");
+    const closeBtn = $("lightbox-close");
+    if (closeBtn) closeBtn.onclick = () => this._closeLightbox();
+    if (lb) lb.onclick = (e) => { if (e.target === lb) this._closeLightbox(); };
   }
 
   scrollToBottom() {
@@ -259,6 +335,32 @@ export class ChatUI {
     micBtn.addEventListener("mousedown", startRec);
     micBtn.addEventListener("mouseup", stopRec);
     micBtn.addEventListener("mouseleave", stopRec);
+
+    // === Attach (image/file) ===
+    const attachBtn = $("attach-btn");
+    const fileInput = $("file-input");
+    if (attachBtn && fileInput) {
+      attachBtn.onclick = () => fileInput.click();
+      fileInput.onchange = async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        fileInput.value = ""; // reset for re-select
+
+        try {
+          const compressed = await compressImage(file);
+          const previewUrl = URL.createObjectURL(compressed);
+          const tempId = this.addOptimisticMessage(file.name || "[obraz]", "image", previewUrl);
+          try {
+            await this.onSendImage?.(compressed);
+          } catch (e) {
+            this.markPendingFailed(tempId, e.message);
+            this.setStatus("Blad: " + e.message, "error");
+          }
+        } catch (e) {
+          this.setStatus("Blad kompresji: " + e.message, "error");
+        }
+      };
+    }
   }
 
   _isMobile() {

@@ -14,8 +14,30 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { action, message_id, audio_path } = await req.json().catch(() => ({}));
+    const { action, message_id, audio_path, file_path } = await req.json().catch(() => ({}));
     const admin = adminClient();
+
+    // Signed URL for image/file attachments
+    if (action === "signed_file_url" && file_path) {
+      if (!file_path.startsWith(`${caller.contactId}/`)) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data, error } = await admin.storage
+        .from("chat-files")
+        .createSignedUrl(file_path, 3600);
+      if (error) {
+        return new Response(JSON.stringify({ error: error.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ url: data.signedUrl }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (action === "signed_audio_url" && audio_path) {
       // Verify this audio belongs to caller's conversation
